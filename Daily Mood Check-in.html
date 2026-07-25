@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Mood Check-in</title>
+  <style>
+    /* 基础样式 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary-color: #FF9A8B;
+      --primary-light: #FFB6A3;
+      --primary-dark: #E8796B;
+      --bg-color: #FFF8F0;
+      --bg-secondary: #FFF2E8;
+      --text-primary: #5D4037;
+      --text-secondary: #8D6E63;
+      --text-light: #A1887F;
+      --border-color: #FFE0CC;
+      --shadow-sm: 0 2px 8px rgba(255, 154, 139, 0.15);
+      --shadow-md: 0 4px 12px rgba(255, 154, 139, 0.2);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --success-color: #81C784;
+      --warning-color: #FFB74D;
+      --error-color: #E57373;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* 应用容器 */
+    .app-container {
+      display: flex;
+      height: 100vh;
+      padding: 20px;
+      gap: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* 左侧日历面板 */
+    .calendar-panel {
+      width: 380px;
+      min-width: 380px;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+      color: white;
+    }
+
+    .month-title {
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.05);
+    }
+
+    /* 日历网格 */
+    .calendar-grid {
+      flex: 1;
+      padding: 16px;
+    }
+
+    .weekday-header {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-light);
+      padding: 8px 0;
+    }
+
+    .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .day-cell {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    .day-cell:hover {
+      background: var(--bg-secondary);
+    }
+
+    .day-cell.today {
+      background: var(--primary-color);
+      color: white;
+      font-weight: 500;
+    }
+
+    .day-cell.today:hover {
+      background: var(--primary-dark);
+    }
+
+    .day-cell.selected {
+      background: var(--primary-light);
+      color: white;
+      box-shadow: 0 0 0 2px var(--primary-color);
+    }
+
+    .day-cell.other-month {
+      color: var(--text-light);
+      opacity: 0.5;
+    }
+
+    .day-cell.has-entry::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      width: 6px;
+      height: 6px;
+      background: var(--primary-color);
+      border-radius: 50%;
+    }
+
+    .day-cell.today.has-entry::after {
+      background: white;
+    }
+
+    /* 日历底部图例 */
+    .calendar-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .legend {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.has-entry {
+      background: var(--primary-color);
+    }
+
+    .legend-dot.today {
+      background: var(--primary-color);
+      box-shadow: 0 0 0 2px var(--primary-light);
+    }
+
+    /* 右侧日记面板 */
+    .journal-panel {
+      flex: 1;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .journal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .selected-date {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .journal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border-color);
+      background: white;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: var(--bg-secondary);
+      border-color: var(--primary-light);
+      color: var(--text-primary);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .action-btn.primary {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      color: white;
+    }
+
+    .action-btn.primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+    }
+
+    .action-btn.delete:hover:not(:disabled) {
+      background: #FFEBEE;
+      border-color: #EF9A9A;
+      color: #D32F2F;
+    }
+
+    /* 日记内容区域 */
+    .journal-content {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .journal-view {
+      height: 100%;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      color: var(--text-light);
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state p {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .empty-state .sub-text {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    /* 日记编辑区域 */
+    .journal-edit {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #journalText {
+      flex: 1;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      resize: none;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-primary);
+      background: var(--bg-color);
+      transition: border-color 0.2s;
+    }
+
+    #journalText:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(255, 154, 139, 0.1);
+    }
+
+    #journalText::placeholder {
+      color: var(--text-light);
+    }
+
+    .edit-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* 翻译面板 */
+    .translation-panel {
+      margin: 0 24px 24px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .translation-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .translation-icon {
+      font-size: 16px;
+    }
+
+    .translation-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .translation-result {
+      background: white;
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      min-height: 60px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .translation-placeholder {
+      color: var(--text-light);
+      font-style: italic;
+    }
+
+    .translate-btn {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+      border: none;
+      border-radius: var(--radius-sm);
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .translate-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .translate-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .translate-icon {
+      font-size: 16px;
+    }
+
+    /* 日记内容显示样式 */
+    .entry-content {
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      padding: 16px;
+      background: var(--bg-color);
+      border-radius: var(--radius-sm);
+      min-height: 100px;
+    }
+
+    .entry-date {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 12px;
+      text-align: right;
+    }
+
+    /* 提示消息 */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      padding: 12px 24px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      color: white;
+      z-index: 1000;
+      opacity: 0;
+      transition: all 0.3s ease;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast-success {
+      background: var(--success-color);
+    }
+
+    .toast-warning {
+      background: var(--warning-color);
+    }
+
+    .toast-error {
+      background: var(--error-color);
+    }
+
+    /* 滚动条样式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary-light);
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 900px) {
+      .app-container {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        padding: 12px;
+      }
+      
+      .calendar-panel {
+        width: 100%;
+        min-width: unset;
+      }
+      
+      .journal-panel {
+        min-height: 500px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 左侧日历区域 -->
+    <div class="calendar-panel">
+      <div class="calendar-header">
+        <button id="prevMonth" class="nav-btn" title="上个月">‹</button>
+        <h2 id="currentMonth" class="month-title"></h2>
+        <button id="nextMonth" class="nav-btn" title="下个月">›</button>
+      </div>
+      
+      <div class="calendar-grid">
+        <div class="weekday-header">
+          <div class="weekday">日</div>
+          <div class="weekday">一</div>
+          <div class="weekday">二</div>
+          <div class="weekday">三</div>
+          <div class="weekday">四</div>
+          <div class="weekday">五</div>
+          <div class="weekday">六</div>
+        </div>
+        <div id="calendarDays" class="calendar-days"></div>
+      </div>
+      
+      <div class="calendar-footer">
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-dot has-entry"></div>
+            <span>已记录</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot today"></div>
+            <span>今天</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 右侧日记详情区域 -->
+    <div class="journal-panel">
+      <div class="journal-header">
+        <h3 id="selectedDate" class="selected-date">Select a date to view entry</h3>
+        <div class="journal-actions">
+          <button id="editBtn" class="action-btn" disabled>✏️ 编辑</button>
+          <button id="deleteBtn" class="action-btn delete" disabled>🗑️ 删除</button>
+        </div>
+      </div>
+      
+      <div class="journal-content">
+        <div id="journalView" class="journal-view">
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <p>选择左侧日历中的日期</p>
+            <p class="sub-text">开始记录你的一天</p>
+          </div>
+        </div>
+        
+        <div id="journalEdit" class="journal-edit" style="display: none;">
+          <textarea id="journalText" placeholder="记录今天的一句话或一段话...&#10;&#10;例如：今天和朋友去了公园，天气很好，心情也很棒！"></textarea>
+          <div class="edit-actions">
+            <button id="cancelBtn" class="action-btn">取消</button>
+            <button id="saveBtn" class="action-btn primary">💾 保存</button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="translation-panel">
+        <div class="translation-header">
+          <span class="translation-icon">🌐</span>
+          <span class="translation-title">AI 翻译</span>
+        </div>
+        <div id="translationResult" class="translation-result">
+          <p class="translation-placeholder">点击翻译按钮将日记内容翻译成英文</p>
+        </div>
+        <button id="translateBtn" class="translate-btn" disabled>
+          <span class="translate-icon">✨</span>
+          翻译成英文
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 提示消息 -->
+  <div id="toast" class="toast"></div>
+  
+  <script>
+    /**
+     * Daily Mood Check-in - 前端应用逻辑
+     * 使用 localStorage 存储数据，无需后端服务器
+     */
+
+    // 存储键名
+    const STORAGE_KEY = 'daily-journal-entries';
+
+    // 应用状态
+    let currentDate = new Date();
+    let selectedDate = null;
+    let journalEntries = {};
+    let isEditing = false;
+
+    // DOM 元素
+    const elements = {
+      currentMonth: document.getElementById('currentMonth'),
+      calendarDays: document.getElementById('calendarDays'),
+      selectedDate: document.getElementById('selectedDate'),
+      journalView: document.getElementById('journalView'),
+      journalEdit: document.getElementById('journalEdit'),
+      journalText: document.getElementById('journalText'),
+      translationResult: document.getElementById('translationResult'),
+      prevMonth: document.getElementById('prevMonth'),
+      nextMonth: document.getElementById('nextMonth'),
+      editBtn: document.getElementById('editBtn'),
+      deleteBtn: document.getElementById('deleteBtn'),
+      saveBtn: document.getElementById('saveBtn'),
+      cancelBtn: document.getElementById('cancelBtn'),
+      translateBtn: document.getElementById('translateBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    // 初始化应用
+    function initApp() {
+      // 加载所有日记条目
+      loadEntries();
+      
+      // 绑定事件
+      bindEvents();
+      
+      // 渲染日历
+      renderCalendar();
+      
+      // 自动选择今天
+      setTimeout(() => {
+        const todayCell = document.querySelector('.day-cell.today');
+        if (todayCell) {
+          todayCell.click();
+        }
+      }, 100);
+    }
+
+    // 从 localStorage 加载数据
+    function loadEntries() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        journalEntries = data ? JSON.parse(data) : {};
+      } catch (error) {
+        console.error('加载日记失败:', error);
+        journalEntries = {};
+      }
+    }
+
+    // 保存数据到 localStorage
+    function saveEntries() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(journalEntries));
+      } catch (error) {
+        console.error('保存日记失败:', error);
+      }
+    }
+
+    // 绑定事件监听器
+    function bindEvents() {
+      // 月份导航
+      elements.prevMonth.addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+        renderCalendar();
+      });
+      
+      elements.nextMonth.addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+        renderCalendar();
+      });
+      
+      // 编辑按钮
+      elements.editBtn.addEventListener('click', startEditing);
+      
+      // 删除按钮
+      elements.deleteBtn.addEventListener('click', deleteEntry);
+      
+      // 保存按钮
+      elements.saveBtn.addEventListener('click', saveEntry);
+      
+      // 取消按钮
+      elements.cancelBtn.addEventListener('click', cancelEditing);
+      
+      // 翻译按钮
+      elements.translateBtn.addEventListener('click', translateEntry);
+      
+      // 键盘快捷键
+      document.addEventListener('keydown', (e) => {
+        // Ctrl/Cmd + S 保存
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+          e.preventDefault();
+          if (isEditing) {
+            saveEntry();
+          }
+        }
+        // Escape 取消编辑
+        if (e.key === 'Escape' && isEditing) {
+          cancelEditing();
+        }
+      });
+    }
+
+    // 渲染日历
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      
+      // 更新月份标题
+      const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月',
+                          '七月', '八月', '九月', '十月', '十一月', '十二月'];
+      elements.currentMonth.textContent = `${year}年 ${monthNames[month]}`;
+      
+      // 获取月份信息
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startDay = firstDay.getDay(); // 0=周日
+      const totalDays = lastDay.getDate();
+      
+      // 清空日历
+      elements.calendarDays.innerHTML = '';
+      
+      // 填充上个月的日期
+      const prevMonthLastDay = new Date(year, month, 0).getDate();
+      for (let i = startDay - 1; i >= 0; i--) {
+        const day = prevMonthLastDay - i;
+        const dateStr = formatDate(new Date(year, month - 1, day));
+        const dayCell = createDayCell(day, dateStr, true);
+        elements.calendarDays.appendChild(dayCell);
+      }
+      
+      // 填充本月的日期
+      const today = new Date();
+      for (let day = 1; day <= totalDays; day++) {
+        const date = new Date(year, month, day);
+        const dateStr = formatDate(date);
+        const isToday = date.toDateString() === today.toDateString();
+        const hasEntry = journalEntries[dateStr] !== undefined;
+        
+        const dayCell = createDayCell(day, dateStr, false, isToday, hasEntry);
+        
+        // 选中状态
+        if (selectedDate === dateStr) {
+          dayCell.classList.add('selected');
+        }
+        
+        // 点击事件
+        dayCell.addEventListener('click', () => selectDate(dateStr, dayCell));
+        
+        elements.calendarDays.appendChild(dayCell);
+      }
+      
+      // 填充下个月的日期
+      const remainingCells = 42 - (startDay + totalDays);
+      for (let day = 1; day <= remainingCells; day++) {
+        const dateStr = formatDate(new Date(year, month + 1, day));
+        const dayCell = createDayCell(day, dateStr, true);
+        elements.calendarDays.appendChild(dayCell);
+      }
+    }
+
+    // 创建日期单元格
+    function createDayCell(day, dateStr, isOtherMonth, isToday = false, hasEntry = false) {
+      const cell = document.createElement('div');
+      cell.className = 'day-cell';
+      cell.textContent = day;
+      cell.dataset.date = dateStr;
+      
+      if (isOtherMonth) {
+        cell.classList.add('other-month');
+      }
+      if (isToday) {
+        cell.classList.add('today');
+      }
+      if (hasEntry) {
+        cell.classList.add('has-entry');
+      }
+      
+      return cell;
+    }
+
+    // 选择日期
+    function selectDate(dateStr, cellElement) {
+      selectedDate = dateStr;
+      isEditing = false;
+      
+      // 更新选中状态
+      document.querySelectorAll('.day-cell').forEach(cell => {
+        cell.classList.remove('selected');
+      });
+      if (cellElement) {
+        cellElement.classList.add('selected');
+      }
+      
+      // 更新日期显示
+      const date = new Date(dateStr + 'T00:00:00');
+      const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+      elements.selectedDate.textContent = date.toLocaleDateString('zh-CN', options);
+      
+      // 加载日记内容
+      const entry = journalEntries[dateStr] || null;
+      
+      // 更新视图
+      updateJournalView(entry);
+      
+      // 启用操作按钮
+      elements.editBtn.disabled = false;
+      elements.deleteBtn.disabled = !entry;
+      elements.translateBtn.disabled = !entry;
+    }
+
+    // 更新日记视图
+    function updateJournalView(entry) {
+      elements.journalEdit.style.display = 'none';
+      elements.journalView.style.display = 'block';
+      
+      if (entry) {
+        const updatedTime = new Date(entry.updatedAt).toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        
+        elements.journalView.innerHTML = `
+          <div class="entry-content">${escapeHtml(entry.content)}</div>
+          <div class="entry-date">记录于 ${updatedTime}</div>
+        `;
+        
+        // 显示翻译结果（如果有）
+        if (entry.translation) {
+          elements.translationResult.innerHTML = `<p>${escapeHtml(entry.translation)}</p>`;
+        } else {
+          elements.translationResult.innerHTML = '<p class="translation-placeholder">点击翻译按钮将日记内容翻译成英文</p>';
+        }
+      } else {
+        elements.journalView.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <p>这一天还没有记录</p>
+            <p class="sub-text">点击编辑按钮开始记录</p>
+          </div>
+        `;
+        elements.translationResult.innerHTML = '<p class="translation-placeholder">点击翻译按钮将日记内容翻译成英文</p>';
+      }
+    }
+
+    // 开始编辑
+    function startEditing() {
+      if (!selectedDate) return;
+      
+      isEditing = true;
+      elements.journalView.style.display = 'none';
+      elements.journalEdit.style.display = 'flex';
+      
+      // 获取当前内容
+      const entry = journalEntries[selectedDate];
+      elements.journalText.value = entry ? entry.content : '';
+      elements.journalText.focus();
+      
+      // 更新按钮状态
+      elements.editBtn.disabled = true;
+      elements.deleteBtn.disabled = true;
+    }
+
+    // 保存日记
+    function saveEntry() {
+      if (!selectedDate) return;
+      
+      const content = elements.journalText.value.trim();
+      if (!content) {
+        showToast('请输入日记内容', 'warning');
+        return;
+      }
+      
+      const now = new Date().toISOString();
+      
+      // 更新本地状态
+      journalEntries[selectedDate] = {
+        content: content,
+        translation: journalEntries[selectedDate]?.translation || null,
+        updatedAt: now
+      };
+      
+      // 保存到 localStorage
+      saveEntries();
+      
+      // 更新视图
+      updateJournalView(journalEntries[selectedDate]);
+      renderCalendar();
+      
+      // 退出编辑模式
+      cancelEditing();
+      
+      showToast('日记已保存 ✨');
+    }
+
+    // 取消编辑
+    function cancelEditing() {
+      isEditing = false;
+      elements.journalEdit.style.display = 'none';
+      elements.journalView.style.display = 'block';
+      
+      // 恢复按钮状态
+      elements.editBtn.disabled = false;
+      elements.deleteBtn.disabled = !journalEntries[selectedDate];
+      elements.translateBtn.disabled = !journalEntries[selectedDate];
+    }
+
+    // 删除日记
+    function deleteEntry() {
+      if (!selectedDate) return;
+      
+      if (!confirm('确定要删除这一天的日记吗？')) {
+        return;
+      }
+      
+      delete journalEntries[selectedDate];
+      saveEntries();
+      
+      updateJournalView(null);
+      renderCalendar();
+      
+      elements.deleteBtn.disabled = true;
+      elements.translateBtn.disabled = true;
+      
+      showToast('日记已删除');
+    }
+
+    // AI翻译功能
+    async function translateEntry() {
+      if (!selectedDate) return;
+      
+      const entry = journalEntries[selectedDate];
+      if (!entry || !entry.content) return;
+      
+      // 显示加载状态
+      elements.translateBtn.disabled = true;
+      elements.translateBtn.innerHTML = '<span class="translate-icon">⏳</span> 翻译中...';
+      
+      try {
+        // 使用免费的翻译API
+        const response = await fetch('https://api.mymemory.translated.net/get', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: `q=${encodeURIComponent(entry.content)}&langpair=zh-CN|en`
+        });
+        
+        const data = await response.json();
+        
+        if (data.responseStatus === 200) {
+          const translation = data.responseData.translatedText;
+          
+          // 更新翻译结果显示
+          elements.translationResult.innerHTML = `<p>${escapeHtml(translation)}</p>`;
+          
+          // 保存翻译到日记条目
+          entry.translation = translation;
+          journalEntries[selectedDate] = entry;
+          saveEntries();
+          
+          showToast('翻译完成 🌐');
+        } else {
+          throw new Error('翻译失败');
+        }
+      } catch (error) {
+        console.error('翻译错误:', error);
+        elements.translationResult.innerHTML = '<p class="translation-placeholder">翻译失败，请检查网络连接后重试</p>';
+        showToast('翻译失败，请检查网络', 'error');
+      } finally {
+        // 恢复按钮状态
+        elements.translateBtn.disabled = false;
+        elements.translateBtn.innerHTML = '<span class="translate-icon">✨</span> 翻译成英文';
+      }
+    }
+
+    // 显示提示消息
+    function showToast(message, type = 'success') {
+      elements.toast.textContent = message;
+      elements.toast.className = `toast toast-${type} show`;
+      
+      setTimeout(() => {
+        elements.toast.className = 'toast';
+      }, 2000);
+    }
+
+    // 工具函数
+    function formatDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // 启动应用
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
